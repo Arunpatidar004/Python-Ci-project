@@ -1,0 +1,78 @@
+version: '3.8'
+
+services:
+  monolith:
+    build:
+      context: .
+      dockerfile: monolith/Dockerfile
+    container_name: monolith-dev
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./monolith:/app
+    networks:
+      - app-network
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    container_name: auth-service-dev
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./auth-service:/app
+      - ./shared:/app/shared
+    networks:
+      - app-network
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    depends_on:
+      - monolith
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    container_name: payment-service-dev
+    ports:
+      - "5002:5002"
+    volumes:
+      - ./payment-service:/app
+      - ./shared:/app/shared
+    networks:
+      - app-network
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    depends_on:
+      - auth-service
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway-dev
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./api-gateway:/app
+      - ./shared:/app/shared
+    networks:
+      - app-network
+    environment:
+      - FLASK_ENV=development
+      - FLASK_DEBUG=1
+    depends_on:
+      - auth-service
+      - payment-service
+      - monolith
+
+networks:
+  app-network:
+    driver: bridge
+
